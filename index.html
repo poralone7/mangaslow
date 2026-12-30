@@ -3,297 +3,396 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MangaRead — อ่านมังงะและไฟล์ CBZ</title>
+  <title>MangaSlow — อ่านมังงะ CBZ / ZIP / PDF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
+    :root {
+      --bg: #111215;
+      --panel: #191b20;
+      --panel-2: #20232a;
+      --border: #2c303a;
+      --gold: #eeb43d;
+      --gold-hover: #f7c552;
+      --teal: #173b35;
+      --teal-line: #2dd4bf;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --color-tag: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
     body {
       margin: 0;
-      font-family: sans-serif;
-      background: #141720;
-      color: #f3f5f9;
-      padding: 16px;
+      font-family: 'Kanit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
     }
-    header {
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 80px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      margin-bottom: 16px;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    h1 { font-size: 1.15rem; margin: 0; }
-    .btn {
-      background: #f3b23f;
-      color: #141720;
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin: 0;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #161616;
       border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-weight: 700;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
       cursor: pointer;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.12s ease;
     }
-    .btn.secondary {
-      background: #252a38;
-      color: #f3f5f9;
-      border: 1px solid rgba(255,255,255,0.15);
+
+    .btn-gold:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
     }
-    .grid {
+
+    .btn-dark {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-dark:hover { background: #292d37; }
+
+    /* Switch Tabs like screenshot */
+    .tabs-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
     }
-    .card {
-      background: #1e222e;
-      border: 1px solid rgba(255,255,255,0.1);
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { background: var(--panel-2); }
+
+    .tab-btn.active {
+      background: var(--teal);
+      border-bottom: 3px solid var(--teal-line);
+      color: #ffffff;
+    }
+
+    /* Section Box */
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
-      padding: 10px;
+      margin-bottom: 18px;
+    }
+
+    .box-header {
+      background: #14161a;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .box-body { padding: 16px; }
+
+    /* Dual Quick Buttons (ตอนแรก / ตอนใหม่ style) */
+    .quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .quick-row { grid-template-columns: 1fr; }
+      .tabs-bar { grid-template-columns: 1fr; }
+    }
+
+    .quick-card {
+      background: var(--gold);
+      color: #161616;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 16px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .quick-card:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .quick-card .sub {
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .quick-card .main-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Search Input */
+    .search-input {
+      width: 100%;
+      background: #14161a;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .search-input:focus { border-color: var(--gold); }
+
+    .sub-heading {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+
+    /* Episode List Rows */
+    .ep-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .thumb {
-      aspect-ratio: 3 / 4;
-      background: #10131a;
+
+    .ep-row {
+      background: #15171c;
+      border: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      border-radius: 7px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .ep-row:hover {
+      background: var(--panel-2);
+      border-left-color: var(--gold);
+    }
+
+    .ep-title {
+      font-size: 0.96rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .ep-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ep-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-mini {
+      background: var(--gold);
+      color: #141414;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-del {
+      background: #271b1e;
+      color: #fca5a5;
+      border: 1px solid #4c262d;
+      border-radius: 5px;
+      padding: 5px 9px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-del:hover { background: #dc2626; color: #fff; }
+
+    /* Cover Grid ("ที่น่าสนใจ" style) */
+    .manga-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .manga-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .manga-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    }
+
+    .manga-card {
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.16s ease;
+    }
+
+    .manga-card:hover { transform: translateY(-4px); }
+
+    .cover-box {
+      position: relative;
+      aspect-ratio: 3 / 4.25;
+      background: #1b1e26;
       border-radius: 6px;
       overflow: hidden;
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #9aa2b8;
+    }
+
+    .cover-box img, .cover-box canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .color-badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: var(--color-tag);
+      color: #111;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.4px;
+    }
+
+    .del-corner {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(17, 18, 21, 0.82);
+      color: #fca5a5;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .del-corner:hover { background: #dc2626; color: #fff; }
+
+    .manga-name {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .manga-ep {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .rating-row {
+      margin-top: 4px;
       font-size: 0.85rem;
-    }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .title { font-size: 0.9rem; font-weight: 700; word-break: break-word; }
-    .reader { display: none; flex-direction: column; gap: 12px; }
-    .pages { display: flex; flex-direction: column; gap: 12px; }
-    .page {
-      background: #1e222e;
-      padding: 10px;
-      border-radius: 10px;
-      text-align: center;
-    }
-    .page img, .page canvas { max-width: 100%; height: auto; border-radius: 6px; }
-    #status { color: #9aa2b8; margin-bottom: 12px; font-size: 0.9rem; }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>MangaRead (CBZ / ZIP / PDF / รูปภาพ)</h1>
-    <div>
-      <label class="btn">
-        อัปโหลดไฟล์
-        <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
-      </label>
-    </div>
-  </header>
-
-  <div id="status">พร้อมใช้งาน กด "อัปโหลดไฟล์" เพื่อเลือกไฟล์ .cbz, .pdf หรือรูปภาพได้เลยครับ</div>
-  <div class="grid" id="grid"></div>
-
-  <div class="reader" id="reader">
-    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-      <button class="btn secondary" id="backBtn">← กลับหน้าคลัง</button>
-      <strong id="readerTitle"></strong>
-    </div>
-    <div class="pages" id="pages"></div>
-  </div>
-
-  <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
 
-    let db;
-    let items = [];
-    let objectUrls = [];
-
-    function openDB() {
-      return new Promise((resolve) => {
-        if (!("indexedDB" in window)) return resolve(null);
-        const req = indexedDB.open("MangaSimpleDB", 1);
-        req.onupgradeneeded = (e) => {
-          const d = e.target.result;
-          if (!d.objectStoreNames.contains("files")) {
-            d.createObjectStore("files", { keyPath: "id", autoIncrement: true });
-          }
-        };
-        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
-        req.onerror = () => resolve(null);
-      });
-    }
-
-    async function loadAll() {
-      if (!db) return [];
-      return new Promise((resolve) => {
-        const tx = db.transaction("files", "readonly");
-        const req = tx.objectStore("files").getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => resolve([]);
-      });
-    }
-
-    async function addFile(obj) {
-      if (!db) return;
-      return new Promise((resolve) => {
-        const tx = db.transaction("files", "readwrite");
-        const req = tx.objectStore("files").add(obj);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      });
-    }
-
-    async function delFile(id) {
-      if (!db) return;
-      return new Promise((resolve) => {
-        const tx = db.transaction("files", "readwrite");
-        tx.objectStore("files").delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      });
-    }
-
-    function clearUrls() {
-      objectUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
-      objectUrls = [];
-    }
-
-    async function renderGrid() {
-      clearUrls();
-      document.getElementById("reader").style.display = "none";
-      document.getElementById("grid").style.display = "grid";
-      const grid = document.getElementById("grid");
-      grid.innerHTML = "";
-      items = await loadAll();
-
-      if (!items.length) {
-        document.getElementById("status").textContent = 'ยังไม่มีไฟล์ กดปุ่ม "อัปโหลดไฟล์" ด้านบนขวาเพื่อเพิ่มไฟล์ .cbz, .pdf หรือรูปภาพครับ';
-        return;
-      }
-
-      document.getElementById("status").textContent = "มีไฟล์ในคลัง " + items.length + " รายการ";
-
-      for (const item of items) {
-        const card = document.createElement("div");
-        card.className = "card";
-        const thumb = document.createElement("div");
-        thumb.className = "thumb";
-
-        const lower = (item.name || "").toLowerCase();
-        if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
-          thumb.textContent = "CBZ / ZIP";
-          try {
-            const zip = await JSZip.loadAsync(item.blob);
-            const imgs = Object.keys(zip.files)
-              .filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
-              .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-            if (imgs.length) {
-              const b = await zip.files[imgs[0]].async("blob");
-              const u = URL.createObjectURL(b);
-              objectUrls.push(u);
-              thumb.innerHTML = `<img src="${u}" alt="${item.name}" />`;
-            }
-          } catch (_) {}
-        } else if (lower.endsWith(".pdf")) {
-          thumb.textContent = "PDF";
-        } else {
-          const u = URL.createObjectURL(item.blob);
-          objectUrls.push(u);
-          thumb.innerHTML = `<img src="${u}" alt="${item.name}" />`;
-        }
-
-        const title = document.createElement("div");
-        title.className = "title";
-        title.textContent = item.name;
-
-        const openBtn = document.createElement("button");
-        openBtn.className = "btn";
-        openBtn.textContent = "อ่าน";
-        openBtn.onclick = () => openReader(item);
-
-        const rmBtn = document.createElement("button");
-        rmBtn.className = "btn secondary";
-        rmBtn.textContent = "ลบ";
-        rmBtn.onclick = async () => {
-          await delFile(item.id);
-          await renderGrid();
-        };
-
-        card.appendChild(thumb);
-        card.appendChild(title);
-        card.appendChild(openBtn);
-        card.appendChild(rmBtn);
-        grid.appendChild(card);
-      }
-    }
-
-    async function openReader(item) {
-      clearUrls();
-      document.getElementById("grid").style.display = "none";
-      const reader = document.getElementById("reader");
-      const pages = document.getElementById("pages");
-      document.getElementById("readerTitle").textContent = item.name;
-      pages.innerHTML = "<p>กำลังโหลดหน้า...</p>";
-      reader.style.display = "flex";
-
-      const lower = (item.name || "").toLowerCase();
-      if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
-        const zip = await JSZip.loadAsync(item.blob);
-        const imgs = Object.keys(zip.files)
-          .filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
-          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-        pages.innerHTML = "";
-        for (let i = 0; i < imgs.length; i++) {
-          const b = await zip.files[imgs[i]].async("blob");
-          const u = URL.createObjectURL(b);
-          objectUrls.push(u);
-          const div = document.createElement("div");
-          div.className = "page";
-          div.innerHTML = `<div style="margin-bottom:6px;color:#f3b23f;">หน้า ${i + 1} / ${imgs.length}</div><img src="${u}" />`;
-          pages.appendChild(div);
-        }
-      } else if (lower.endsWith(".pdf") && window.pdfjsLib) {
-        const buf = await item.blob.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        pages.innerHTML = "";
-        for (let p = 1; p <= pdf.numPages; p++) {
-          const page = await pdf.getPage(p);
-          const vp = page.getViewport({ scale: 1.3 });
-          const div = document.createElement("div");
-          div.className = "page";
-          div.innerHTML = `<div style="margin-bottom:6px;color:#f3b23f;">หน้า ${p} / ${pdf.numPages}</div>`;
-          const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          div.appendChild(canvas);
-          pages.appendChild(div);
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-        }
-      } else {
-        const u = URL.createObjectURL(item.blob);
-        objectUrls.push(u);
-        pages.innerHTML = `<div class="page"><img src="${u}" /></div>`;
-      }
-    }
-
-    document.getElementById("backBtn").onclick = () => renderGrid();
-
-    document.getElementById("fileInput").onchange = async (e) => {
-      const files = [...(e.target.files || [])];
-      for (const f of files) {
-        await addFile({ name: f.name, blob: f, createdAt: Date.now() });
-      }
-      e.target.value = "";
-      await renderGrid();
-    };
-
-    (async () => {
-      await openDB();
-      await renderGrid();
-    })();
-  </script>
-</body>
-</html>
+    .rating-num {
+      color: var(--muted);
