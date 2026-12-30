@@ -368,23 +368,83 @@
       display: none;
       max-width: 920px;
       margin: 0 auto;
-      padding: 14px 12px 80px;
+      padding: 14px 12px 60px;
     }
 
-    .reader-bar {
-      position: sticky;
-      top: 10px;
-      z-index: 40;
+    .reader-nav {
       background: rgba(23, 26, 33, 0.94);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 14px;
       margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reader-nav.top-sticky {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+    }
+
+    .reader-nav.bottom-nav {
+      margin-top: 18px;
+      margin-bottom: 10px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .ep-select {
+      background: #22262e;
+      color: #f3f4f6;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      max-width: 320px;
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .ep-select:focus { border-color: var(--gold); }
+
+    .nav-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-nav {
+      background: var(--gold);
+      color: #141414;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-nav:hover:not(:disabled) { background: var(--gold-hover); }
+
+    .btn-nav:disabled {
+      background: #2a2f3b;
+      color: #6b7280;
+      cursor: not-allowed;
     }
 
     .page-box {
@@ -422,8 +482,7 @@
       </div>
       <div class="top-actions">
         <span class="status-pill"><span class="status-dot"></span>ออนไลน์</span>
-        <!-- เปลี่ยนลิงก์ Google Drive ตรงบรรทัดด้านล่างนี้ได้เลยครับ -->
-        <a class="download-btn" href="https://drive.google.com/drive/folders/ใส่ลิงก์โฟลเดอร์การ์ตูนที่นี่" target="_blank" rel="noopener">⬇ ดาวน์โหลด</a>
+        <a class="download-btn" href="https://drive.google.com/drive/folders/1o6vPIP0MwrWCGRSiZdonwo7XeMf7LXnJ" target="_blank" rel="noopener">⬇ ดาวน์โหลด</a>
         <label class="upload-btn">
           อัปโหลด
           <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
@@ -445,12 +504,31 @@
   </div>
 
   <div class="reader" id="readerView">
-    <div class="reader-bar">
-      <button class="back-btn" id="backFromReaderBtn">← กลับ</button>
-      <strong id="readerTitle" style="font-size:0.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></strong>
-      <span style="width:60px;"></span>
+    <!-- แถบควบคุมด้านบน -->
+    <div class="reader-nav top-sticky">
+      <div class="nav-left">
+        <button class="back-btn" id="backFromReaderBtnTop">← กลับ</button>
+        <select id="epSelectTop" class="ep-select"></select>
+      </div>
+      <div class="nav-btns">
+        <button class="btn-nav" id="prevBtnTop">‹ ก่อนหน้า</button>
+        <button class="btn-nav" id="nextBtnTop">ถัดไป ›</button>
+      </div>
     </div>
+
     <div id="pagesBox"></div>
+
+    <!-- แถบควบคุมด้านล่าง -->
+    <div class="reader-nav bottom-nav">
+      <div class="nav-left">
+        <button class="back-btn" id="backFromReaderBtnBottom">← กลับ</button>
+        <select id="epSelectBottom" class="ep-select"></select>
+      </div>
+      <div class="nav-btns">
+        <button class="btn-nav" id="prevBtnBottom">‹ ก่อนหน้า</button>
+        <button class="btn-nav" id="nextBtnBottom">ถัดไป ›</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -463,6 +541,8 @@
     let allEntries = [];
     let grouped = [];
     let currentSeriesKey = null;
+    let activeReaderList = [];
+    let activeReaderIndex = -1;
     let favs = JSON.parse(localStorage.getItem("mangaread_favs") || "[]");
 
     function saveFavs() {
@@ -804,11 +884,37 @@
       }
     }
 
+    function syncReaderNav(entry) {
+      const seriesKey = (entry.series || entry.fileName).toLowerCase();
+      const groupObj = grouped.find(g => g.key === seriesKey);
+      activeReaderList = groupObj ? groupObj.items : [entry];
+      activeReaderIndex = activeReaderList.findIndex(x => x.id === entry.id && x.fileName === entry.fileName);
+      if (activeReaderIndex < 0) activeReaderIndex = 0;
+
+      const optionsHtml = activeReaderList
+        .map((it, i) => `<option value="${i}" ${i === activeReaderIndex ? "selected" : ""}>${it.fileName}</option>`)
+        .join("");
+
+      const selTop = document.getElementById("epSelectTop");
+      const selBot = document.getElementById("epSelectBottom");
+      selTop.innerHTML = optionsHtml;
+      selBot.innerHTML = optionsHtml;
+
+      const hasPrev = activeReaderIndex > 0;
+      const hasNext = activeReaderIndex < activeReaderList.length - 1;
+
+      document.getElementById("prevBtnTop").disabled = !hasPrev;
+      document.getElementById("prevBtnBottom").disabled = !hasPrev;
+      document.getElementById("nextBtnTop").disabled = !hasNext;
+      document.getElementById("nextBtnBottom").disabled = !hasNext;
+    }
+
     async function openReader(entry) {
       clearUrls();
       document.getElementById("appView").style.display = "none";
       document.getElementById("readerView").style.display = "block";
-      document.getElementById("readerTitle").textContent = entry.fileName;
+      syncReaderNav(entry);
+
       const box = document.getElementById("pagesBox");
       box.innerHTML = `<div class="empty">กำลังโหลดหน้าอ่าน...</div>`;
       window.scrollTo({ top: 0 });
@@ -853,6 +959,21 @@
       }
     }
 
+    function goPrevEpisode() {
+      if (activeReaderIndex > 0) openReader(activeReaderList[activeReaderIndex - 1]);
+    }
+    function goNextEpisode() {
+      if (activeReaderIndex < activeReaderList.length - 1) openReader(activeReaderList[activeReaderIndex + 1]);
+    }
+
+    document.getElementById("prevBtnTop").onclick = goPrevEpisode;
+    document.getElementById("prevBtnBottom").onclick = goPrevEpisode;
+    document.getElementById("nextBtnTop").onclick = goNextEpisode;
+    document.getElementById("nextBtnBottom").onclick = goNextEpisode;
+
+    document.getElementById("epSelectTop").onchange = e => openReader(activeReaderList[Number(e.target.value)]);
+    document.getElementById("epSelectBottom").onchange = e => openReader(activeReaderList[Number(e.target.value)]);
+
     document.getElementById("homeBrand").onclick = () => {
       currentSeriesKey = null;
       document.getElementById("searchInput").value = "";
@@ -863,7 +984,8 @@
       document.getElementById("searchInput").value = "";
       render();
     };
-    document.getElementById("backFromReaderBtn").onclick = () => render();
+    document.getElementById("backFromReaderBtnTop").onclick = () => render();
+    document.getElementById("backFromReaderBtnBottom").onclick = () => render();
     document.getElementById("searchInput").oninput = () => render();
     document.getElementById("fileInput").onchange = async e => {
       const files = [...(e.target.files || [])];
