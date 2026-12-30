@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MangaSlow — ชั้นหนังสือมังงะ</title>
+  <title>MangaRead — คลังมังงะ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -11,18 +11,24 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
-      --bg: #111215;
-      --panel: #191b20;
-      --panel-2: #22262e;
-      --border: #2c303a;
-      --gold: #eeb43d;
-      --gold-hover: #f7c552;
-      --teal: #173b35;
-      --teal-line: #2dd4bf;
+      --bg: #0f1116;
+      --panel: #171a21;
+      --panel-2: #1f232d;
+      --border: #2a2f3b;
+      --gold: #f0b949;
+      --gold-hover: #f8c962;
+      --purple: #8b5cf6;
+      --purple-2: #a855f7;
+      --green: #22c55e;
+      --danger-bg: #2a181c;
+      --danger-border: #4e272e;
+      --danger-text: #f87171;
       --text: #f3f4f6;
       --muted: #9ca3af;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: 'Kanit', sans-serif;
@@ -30,285 +36,399 @@
       color: var(--text);
       min-height: 100vh;
     }
+
     .wrap {
-      max-width: 1080px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 16px 14px 80px;
+      padding: 14px 16px 80px;
     }
+
+    /* Header */
     .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 4px 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-2));
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .upload-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .upload-btn:hover { background: var(--panel-2); border-color: var(--gold); }
+
+    /* Search */
+    .search-box {
+      width: 100%;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px 16px;
-      margin-bottom: 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .search-box:focus { border-color: var(--purple); }
+
+    /* Series Header Banner (shown inside series view) */
+    .series-header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
-    .brand { font-size: 1.2rem; font-weight: 700; color: var(--gold); margin: 0; }
-    .btn-gold {
-      background: var(--gold);
-      color: #141414;
-      border: none;
-      border-radius: 7px;
-      padding: 9px 16px;
-      font-family: inherit;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-block;
-    }
-    .btn-gold:hover { background: var(--gold-hover); }
-    .btn-dark {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 14px;
-      font-family: inherit;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .tabs {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px;
-      margin-bottom: 14px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .tab {
-      background: transparent;
-      border: none;
-      border-radius: 7px;
-      padding: 10px;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.95rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: var(--teal);
-      border-bottom: 3px solid var(--teal-line);
+
+    .series-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
       color: #fff;
     }
-    .box {
-      background: var(--panel);
+
+    .series-header p {
+      margin: 2px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .back-btn {
+      background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 16px;
-      overflow: hidden;
-    }
-    .box-head {
-      background: #14161a;
-      border-bottom: 1px solid var(--border);
-      padding: 11px 16px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .box-body { padding: 14px 16px; }
-    .quick {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .qbtn {
-      background: var(--gold);
-      color: #141414;
-      border: none;
+      color: #f3f4f6;
       border-radius: 8px;
-      padding: 12px;
+      padding: 8px 14px;
       font-family: inherit;
-      cursor: pointer;
-      text-align: center;
-    }
-    .qbtn:hover { background: var(--gold-hover); }
-    .qbtn small { display: block; font-size: 0.82rem; opacity: 0.85; }
-    .qbtn b { font-size: 1.15rem; }
-    .search {
-      width: 100%;
-      background: #14161a;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 10px 12px;
-      color: var(--text);
-      font-family: inherit;
-      margin-bottom: 12px;
-    }
-    .ep-row {
-      background: #14161a;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 10px 14px;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      font-size: 0.88rem;
       cursor: pointer;
     }
-    .ep-row:hover { background: var(--panel-2); border-color: var(--gold); }
-    .ep-title { font-weight: 500; }
-    .ep-sub { font-size: 0.8rem; color: var(--muted); }
-    .del-btn {
-      background: #2b181b;
-      color: #fca5a5;
-      border: 1px solid #4c262d;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-family: inherit;
-      cursor: pointer;
-    }
+
+    .back-btn:hover { border-color: var(--gold); color: #fff; }
+
+    /* Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
     }
-    .card { cursor: pointer; }
-    .cover {
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    }
+
+    /* Card */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cover-wrap {
       position: relative;
       aspect-ratio: 3 / 4.2;
-      background: #14161a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
+      background: #12141a;
       overflow: hidden;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--muted);
       font-size: 0.85rem;
     }
-    .cover img, .cover canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .badge {
-      position: absolute;
-      bottom: 6px;
-      left: 6px;
-      background: #facc15;
-      color: #111;
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
+
+    .cover-wrap img,
+    .cover-wrap canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
-    .cname { font-size: 0.9rem; font-weight: 600; margin-top: 6px; }
-    .cmeta { font-size: 0.78rem; color: var(--muted); }
-    .cstar { font-size: 0.82rem; color: var(--gold); }
-    .reader { display: none; max-width: 900px; margin: 0 auto; padding: 14px 12px 80px; }
-    .rbar {
-      position: sticky;
+
+    .badge-type {
+      position: absolute;
       top: 8px;
-      background: rgba(25,27,32,0.92);
+      left: 8px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-2));
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    .badge-count {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(15, 17, 22, 0.88);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .card-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .btn-all {
+      width: 100%;
+      background: var(--gold);
+      color: #141414;
+      border: none;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-all:hover { background: var(--gold-hover); }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+    }
+
+    .btn-read {
+      background: var(--gold);
+      color: #141414;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-read:hover { background: var(--gold-hover); }
+
+    .btn-fav {
+      background: var(--panel-2);
+      color: #e5e7eb;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .btn-fav.active { color: var(--gold); border-color: var(--gold); }
+
+    .btn-del {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .btn-del:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+
+    /* Reader View */
+    .reader {
+      display: none;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px 80px;
+    }
+
+    .reader-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      background: rgba(23, 26, 33, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
       margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
     }
-    .page {
+
+    .page-box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       overflow: hidden;
       text-align: center;
     }
-    .pnum { background: #14161a; color: var(--gold); font-size: 0.8rem; padding: 5px; }
-    .page img, .page canvas { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-    .empty { text-align: center; padding: 28px; color: var(--muted); border: 1px dashed var(--border); border-radius: 8px; }
-    .topbtn {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: var(--gold);
-      color: #111;
-      border: none;
-      font-weight: 700;
-      font-size: 1.1rem;
-      cursor: pointer;
+
+    .page-label {
+      background: #12141a;
+      color: var(--gold);
+      font-size: 0.8rem;
+      padding: 6px;
+      border-bottom: 1px solid var(--border);
     }
-    @media (max-width: 600px) {
-      .quick { grid-template-columns: 1fr; }
-      .tabs { grid-template-columns: 1fr; }
+
+    .page-box img,
+    .page-box canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
     }
   </style>
 </head>
 <body>
-  <div class="wrap" id="app">
+  <div class="wrap" id="appView">
     <div class="topbar">
-      <h1 class="brand">MangaSlow — ชั้นหนังสือมังงะ</h1>
-      <label class="btn-gold">
-        + อัปโหลดไฟล์
-        <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
-      </label>
-    </div>
-
-    <div class="tabs">
-      <button class="tab" id="tSum" onclick="setTab('sum')">📖 เรื่องย่อ</button>
-      <button class="tab active" id="tEp" onclick="setTab('ep')">☰ รายการตอน</button>
-      <button class="tab" id="tInfo" onclick="setTab('info')">📄 ข้อมูลเพิ่มเติม</button>
-    </div>
-
-    <div class="box" id="pSum" style="display:none;">
-      <div class="box-head">เรื่องย่อและวิธีใช้</div>
-      <div class="box-body" style="color:#d1d5db; line-height:1.7;">
-        เว็บอ่านมังงะส่วนตัวบน GitHub Pages รองรับไฟล์ <b>.cbz</b>, <b>.zip</b>, <b>.pdf</b> และรูปภาพ โดยบันทึกไฟล์ไว้ในเครื่องผ่าน IndexedDB
+      <div class="brand" id="homeBrand">
+        <div class="brand-logo">M</div>
+        <div class="brand-name">MangaRead</div>
+      </div>
+      <div class="top-actions">
+        <span class="status-pill"><span class="status-dot"></span>ออนไลน์</span>
+        <label class="upload-btn">
+          อัปโหลด
+          <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
+        </label>
       </div>
     </div>
 
-    <div class="box" id="pEp">
-      <div class="box-head">รายการตอนทั้งหมด</div>
-      <div class="box-body">
-        <div class="quick">
-          <button class="qbtn" id="firstBtn"><small>ตอนแรก</small><b id="firstLbl">ยังไม่มีไฟล์</b></button>
-          <button class="qbtn" id="lastBtn"><small>ตอนใหม่</small><b id="lastLbl">ยังไม่มีไฟล์</b></button>
-        </div>
-        <input type="text" id="search" class="search" placeholder="ค้นหาตอนหรือชื่อไฟล์..." />
-        <div id="epList"></div>
+    <input type="text" id="searchInput" class="search-box" placeholder="ค้นหาชื่อเรื่องที่อัปโหลด..." />
+
+    <div id="seriesHeader" class="series-header" style="display:none;">
+      <div>
+        <h2 id="seriesTitle"></h2>
+        <p id="seriesMeta"></p>
       </div>
+      <button class="back-btn" id="backToAllBtn">← กลับหน้ารวมเรื่อง</button>
     </div>
 
-    <div class="box" id="pInfo" style="display:none;">
-      <div class="box-head">ข้อมูลเพิ่มเติม</div>
-      <div class="box-body" style="color:#d1d5db; line-height:1.7;">
-        จำนวนไฟล์ในคลัง: <b id="countInfo">0</b> รายการ
-      </div>
-    </div>
-
-    <div class="box">
-      <div class="box-head">
-        <span>ชั้นหนังสือของฉัน</span>
-        <span id="shelfCnt" style="color:var(--muted); font-weight:400; font-size:0.85rem;">0 เรื่อง</span>
-      </div>
-      <div class="box-body">
-        <div class="grid" id="grid"></div>
-      </div>
-    </div>
+    <div class="grid" id="grid"></div>
   </div>
 
-  <div class="reader" id="reader">
-    <div class="rbar">
-      <button class="btn-dark" id="backBtn">← กลับหน้าคลัง</button>
-      <b id="rTitle" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></b>
-      <span></span>
+  <div class="reader" id="readerView">
+    <div class="reader-bar">
+      <button class="back-btn" id="backFromReaderBtn">← กลับ</button>
+      <strong id="readerTitle" style="font-size:0.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></strong>
+      <span style="width:60px;"></span>
     </div>
-    <div id="pages"></div>
+    <div id="pagesBox"></div>
   </div>
-
-  <button class="topbtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">^</button>
 
   <script>
     if (window.pdfjsLib) {
@@ -317,17 +437,35 @@
 
     let db = null;
     let urls = [];
+    let allEntries = [];
+    let grouped = [];
+    let currentSeriesKey = null;
+    let favs = JSON.parse(localStorage.getItem("mangaread_favs") || "[]");
 
-    function clean(n) { return (n || "").replace(/\.(cbz|zip|pdf|jpe?g|png|webp|gif)$/i, ""); }
-    function clearUrls() { urls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} }); urls = []; }
+    function saveFavs() {
+      localStorage.setItem("mangaread_favs", JSON.stringify(favs));
+    }
 
-    function setTab(k) {
-      document.getElementById("tSum").classList.toggle("active", k === "sum");
-      document.getElementById("tEp").classList.toggle("active", k === "ep");
-      document.getElementById("tInfo").classList.toggle("active", k === "info");
-      document.getElementById("pSum").style.display = k === "sum" ? "block" : "none";
-      document.getElementById("pEp").style.display = k === "ep" ? "block" : "none";
-      document.getElementById("pInfo").style.display = k === "info" ? "block" : "none";
+    function clearUrls() {
+      urls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} });
+      urls = [];
+    }
+
+    function cleanExt(n) {
+      return (n || "").replace(/\.(cbz|zip|pdf|jpe?g|png|webp|gif)$/i, "").trim();
+    }
+
+    function getExt(n) {
+      const m = (n || "").match(/\.([a-z0-9]+)$/i);
+      return m ? m[1].toUpperCase() : "FILE";
+    }
+
+    function extractSeriesName(raw) {
+      let s = cleanExt(raw);
+      s = s.replace(/[-_–—]+/g, " ");
+      s = s.replace(/\s*(ตอนที่|ตอน|เล่มที่|เล่ม|vol\.?|v\.?|ep\.?|ch\.?|chapter|#)\s*\d+.*$/i, "").trim();
+      s = s.replace(/\s+\d{1,4}(\s*\(.*?\))?$/g, "").trim();
+      return s || cleanExt(raw) || "ไม่ระบุชื่อเรื่อง";
     }
 
     function openDB() {
@@ -337,7 +475,9 @@
           const req = indexedDB.open("MangaSimpleDB", 1);
           req.onupgradeneeded = e => {
             const d = e.target.result;
-            if (!d.objectStoreNames.contains("files")) d.createObjectStore("files", { keyPath: "id", autoIncrement: true });
+            if (!d.objectStoreNames.contains("files")) {
+              d.createObjectStore("files", { keyPath: "id", autoIncrement: true });
+            }
           };
           req.onsuccess = e => { db = e.target.result; res(db); };
           req.onerror = () => res(null);
@@ -345,18 +485,26 @@
       });
     }
 
-    function getAll() {
+    function getLocalFiles() {
       return new Promise(res => {
         if (!db) return res([]);
         try {
           const req = db.transaction("files", "readonly").objectStore("files").getAll();
-          req.onsuccess = () => res(req.result || []);
+          req.onsuccess = () => res((req.result || []).map(x => ({
+            id: x.id,
+            favKey: "local_" + x.id,
+            series: extractSeriesName(x.name),
+            fileName: x.name,
+            ext: getExt(x.name),
+            sourceLabel: "อัปโหลดเอง",
+            blob: x.blob
+          })));
           req.onerror = () => res([]);
         } catch(e) { res([]); }
       });
     }
 
-    function addOne(obj) {
+    function addLocalFile(obj) {
       return new Promise(res => {
         if (!db) return res();
         try {
@@ -368,9 +516,9 @@
       });
     }
 
-    function delOne(id) {
+    function delLocalFile(id) {
       return new Promise(res => {
-        if (!db) return res();
+        if (!db || typeof id !== "number") return res();
         try {
           const tx = db.transaction("files", "readwrite");
           tx.objectStore("files").delete(id);
@@ -380,172 +528,333 @@
       });
     }
 
-    async function drawPdfCover(blob, el) {
+    async function loadRepoFiles() {
       try {
-        const buf = await blob.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-        const page = await pdf.getPage(1);
-        const vp = page.getViewport({ scale: 0.4 });
-        const c = document.createElement("canvas");
-        c.width = vp.width; c.height = vp.height;
-        await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-        el.innerHTML = "";
-        el.appendChild(c);
-      } catch(e) { el.textContent = "PDF"; }
+        const res = await fetch("./manga/list.json?v=" + Date.now());
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (!Array.isArray(data)) return [];
+        return data.map((it, idx) => {
+          const fname = it.file || it.title || ("file_" + idx);
+          return {
+            id: "repo_" + idx,
+            favKey: "repo_" + fname,
+            series: extractSeriesName(it.title || fname),
+            fileName: it.episode ? `${it.title || cleanExt(fname)} ${it.episode}` : fname,
+            ext: getExt(fname),
+            sourceLabel: "บนเว็บ",
+            file: it.file
+          };
+        });
+      } catch(e) { return []; }
     }
 
-    async function render(filter = "") {
+    async function getBlob(entry) {
+      if (entry.blob) return { blob: entry.blob, name: entry.fileName };
+      const res = await fetch("./" + entry.file.replace(/^\//, ""));
+      const blob = await res.blob();
+      return { blob, name: entry.file };
+    }
+
+    function loadCover(entry, wrapEl, placeholderEl) {
+      const lo = (entry.file || entry.fileName || "").toLowerCase();
+      getBlob(entry).then(({ blob }) => {
+        if ((lo.endsWith(".cbz") || lo.endsWith(".zip")) && window.JSZip) {
+          JSZip.loadAsync(blob).then(async zip => {
+            const imgs = Object.keys(zip.files)
+              .filter(n => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
+              .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            if (imgs.length) {
+              const u = URL.createObjectURL(await zip.files[imgs[0]].async("blob"));
+              urls.push(u);
+              const img = document.createElement("img");
+              img.src = u;
+              if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
+            } else {
+              placeholderEl.textContent = entry.ext;
+            }
+          }).catch(() => { placeholderEl.textContent = entry.ext; });
+        } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
+          blob.arrayBuffer().then(async buf => {
+            const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+            const page = await pdf.getPage(1);
+            const vp = page.getViewport({ scale: 0.45 });
+            const canvas = document.createElement("canvas");
+            canvas.width = vp.width;
+            canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+            if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(canvas, placeholderEl);
+          }).catch(() => { placeholderEl.textContent = "PDF"; });
+        } else {
+          const u = URL.createObjectURL(blob);
+          urls.push(u);
+          const img = document.createElement("img");
+          img.src = u;
+          if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
+        }
+      }).catch(() => { placeholderEl.textContent = entry.ext; });
+    }
+
+    function buildGroups(entries) {
+      const map = new Map();
+      for (const ep of entries) {
+        const key = (ep.series || ep.fileName).toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, { key, title: ep.series || ep.fileName, items: [] });
+        }
+        map.get(key).items.push(ep);
+      }
+      const list = [];
+      for (const g of map.values()) {
+        g.items.sort((a, b) => (a.fileName || "").localeCompare(b.fileName || "", undefined, { numeric: true }));
+        list.push(g);
+      }
+      return list;
+    }
+
+    function renderSingleCard(entry) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const cov = document.createElement("div");
+      cov.className = "cover-wrap";
+      cov.onclick = () => openReader(entry);
+
+      const ph = document.createElement("span");
+      ph.textContent = "กำลังโหลด...";
+      cov.appendChild(ph);
+
+      const bType = document.createElement("span");
+      bType.className = "badge-type";
+      bType.textContent = entry.ext;
+      cov.appendChild(bType);
+
+      loadCover(entry, cov, ph);
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const info = document.createElement("div");
+      info.innerHTML = `<div class="card-title">${entry.fileName}</div><div class="card-sub">ไฟล์ ${entry.ext} • ${entry.sourceLabel}</div>`;
+
+      const row = document.createElement("div");
+      row.className = "action-row";
+
+      const btnRead = document.createElement("button");
+      btnRead.className = "btn-read";
+      btnRead.textContent = "อ่าน";
+      btnRead.onclick = () => openReader(entry);
+
+      const isFav = favs.includes(entry.favKey);
+      const btnFav = document.createElement("button");
+      btnFav.className = "btn-fav" + (isFav ? " active" : "");
+      btnFav.textContent = isFav ? "★" : "☆";
+      btnFav.onclick = () => {
+        if (favs.includes(entry.favKey)) favs = favs.filter(k => k !== entry.favKey);
+        else favs.push(entry.favKey);
+        saveFavs();
+        render();
+      };
+
+      const btnDel = document.createElement("button");
+      btnDel.className = "btn-del";
+      btnDel.textContent = "ลบ";
+      btnDel.onclick = async () => {
+        if (typeof entry.id === "number") {
+          await delLocalFile(entry.id);
+          render();
+        }
+      };
+
+      row.appendChild(btnRead);
+      row.appendChild(btnFav);
+      row.appendChild(btnDel);
+
+      body.appendChild(info);
+      body.appendChild(row);
+      card.appendChild(cov);
+      card.appendChild(body);
+      return card;
+    }
+
+    async function render() {
       clearUrls();
-      document.getElementById("reader").style.display = "none";
-      document.getElementById("app").style.display = "block";
+      document.getElementById("readerView").style.display = "none";
+      document.getElementById("appView").style.display = "block";
 
-      const items = await getAll();
-      document.getElementById("countInfo").textContent = items.length;
-      document.getElementById("shelfCnt").textContent = items.length + " เรื่อง";
+      const repo = await loadRepoFiles();
+      const local = await getLocalFiles();
+      allEntries = [...repo, ...local];
+      grouped = buildGroups(allEntries);
 
-      const fb = document.getElementById("firstBtn");
-      const lb = document.getElementById("lastBtn");
-      if (items.length) {
-        document.getElementById("firstLbl").textContent = clean(items[0].name);
-        document.getElementById("lastLbl").textContent = clean(items[items.length - 1].name);
-        fb.onclick = () => openRead(items[0]);
-        lb.onclick = () => openRead(items[items.length - 1]);
-      } else {
-        document.getElementById("firstLbl").textContent = "ยังไม่มีไฟล์";
-        document.getElementById("lastLbl").textContent = "ยังไม่มีไฟล์";
-        fb.onclick = null; lb.onclick = null;
-      }
-
-      const q = filter.trim().toLowerCase();
-      const show = q ? items.filter(x => (x.name || "").toLowerCase().includes(q)) : items;
-
-      const list = document.getElementById("epList");
-      list.innerHTML = "";
-      if (!show.length) {
-        list.innerHTML = '<div class="empty">ยังไม่มีไฟล์ กด "+ อัปโหลดไฟล์" ด้านบนเพื่อเพิ่มไฟล์ .cbz, .zip หรือ .pdf ครับ</div>';
-      } else {
-        [...show].reverse().forEach(it => {
-          const row = document.createElement("div");
-          row.className = "ep-row";
-          row.onclick = () => openRead(it);
-          const d = it.createdAt ? new Date(it.createdAt).toLocaleDateString("th-TH") : "บันทึกแล้ว";
-          row.innerHTML = `<div><div class="ep-title">${clean(it.name)}</div><div class="ep-sub">${d}</div></div><button class="del-btn">ลบ</button>`;
-          row.querySelector(".del-btn").onclick = async e => {
-            e.stopPropagation();
-            await delOne(it.id);
-            render(document.getElementById("search").value);
-          };
-          list.appendChild(row);
-        });
-      }
-
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const grid = document.getElementById("grid");
+      const header = document.getElementById("seriesHeader");
       grid.innerHTML = "";
-      if (!items.length) {
-        grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">ชั้นหนังสือว่างอยู่</div>';
+
+      if (currentSeriesKey) {
+        const g = grouped.find(x => x.key === currentSeriesKey);
+        if (!g) {
+          currentSeriesKey = null;
+          return render();
+        }
+        header.style.display = "flex";
+        document.getElementById("seriesTitle").textContent = g.title;
+        document.getElementById("seriesMeta").textContent = `เลือกเล่ม/ตอนที่ต้องการอ่าน (${g.items.length} รายการ)`;
+
+        const items = q
+          ? g.items.filter(it => (it.fileName || "").toLowerCase().includes(q))
+          : g.items;
+
+        if (!items.length) {
+          grid.innerHTML = `<div class="empty">ไม่พบเล่ม/ตอนที่ตรงกับ "${q}"</div>`;
+          return;
+        }
+        items.forEach(it => grid.appendChild(renderSingleCard(it)));
         return;
       }
-      for (const it of items) {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.onclick = () => openRead(it);
-        const cov = document.createElement("div");
-        cov.className = "cover";
-        cov.innerHTML = '<span>กำลังโหลด...</span><span class="badge">COLOR</span>';
-        const inner = cov.firstChild;
 
-        const lo = (it.name || "").toLowerCase();
-        if (lo.endsWith(".cbz") || lo.endsWith(".zip")) {
-          if (window.JSZip) {
-            JSZip.loadAsync(it.blob).then(async zip => {
-              const imgs = Object.keys(zip.files).filter(n => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n)).sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
-              if (imgs.length) {
-                const u = URL.createObjectURL(await zip.files[imgs[0]].async("blob"));
-                urls.push(u);
-                inner.innerHTML = `<img src="${u}" />`;
-              } else inner.textContent = "CBZ";
-            }).catch(() => inner.textContent = "CBZ");
-          } else inner.textContent = "CBZ";
-        } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
-          drawPdfCover(it.blob, inner);
+      header.style.display = "none";
+      const showGroups = q
+        ? grouped.filter(g => g.title.toLowerCase().includes(q) || g.items.some(i => (i.fileName || "").toLowerCase().includes(q)))
+        : grouped;
+
+      if (!showGroups.length) {
+        grid.innerHTML = `<div class="empty">ยังไม่มีมังงะในคลัง กดปุ่ม <strong>อัปโหลด</strong> มุมขวาบนเพื่อเพิ่มไฟล์ .pdf / .cbz / .zip / รูปภาพได้เลยครับ</div>`;
+        return;
+      }
+
+      for (const g of showGroups) {
+        if (g.items.length === 1) {
+          grid.appendChild(renderSingleCard(g.items[0]));
         } else {
-          const u = URL.createObjectURL(it.blob);
-          urls.push(u);
-          inner.innerHTML = `<img src="${u}" />`;
+          const card = document.createElement("div");
+          card.className = "card";
+
+          const cov = document.createElement("div");
+          cov.className = "cover-wrap";
+          cov.onclick = () => {
+            currentSeriesKey = g.key;
+            document.getElementById("searchInput").value = "";
+            render();
+            window.scrollTo({ top: 0 });
+          };
+
+          const ph = document.createElement("span");
+          ph.textContent = "กำลังโหลด...";
+          cov.appendChild(ph);
+
+          const bType = document.createElement("span");
+          bType.className = "badge-type";
+          bType.textContent = g.items[0].ext;
+          cov.appendChild(bType);
+
+          const bCount = document.createElement("span");
+          bCount.className = "badge-count";
+          bCount.textContent = `${g.items.length} เล่ม`;
+          cov.appendChild(bCount);
+
+          loadCover(g.items[0], cov, ph);
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          const info = document.createElement("div");
+          info.innerHTML = `<div class="card-title">${g.title}</div><div class="card-sub">รวม ${g.items.length} ตอน/เล่ม • ${g.items[0].sourceLabel}</div>`;
+
+          const btnAll = document.createElement("button");
+          btnAll.className = "btn-all";
+          btnAll.textContent = "ดูตอนทั้งหมด";
+          btnAll.onclick = () => {
+            currentSeriesKey = g.key;
+            document.getElementById("searchInput").value = "";
+            render();
+            window.scrollTo({ top: 0 });
+          };
+
+          body.appendChild(info);
+          body.appendChild(btnAll);
+          card.appendChild(cov);
+          card.appendChild(body);
+          grid.appendChild(card);
         }
-
-        const nm = document.createElement("div");
-        nm.className = "cname";
-        nm.textContent = clean(it.name);
-        const mt = document.createElement("div");
-        mt.className = "cmeta";
-        mt.textContent = "พร้อมอ่าน";
-        const st = document.createElement("div");
-        st.className = "cstar";
-        st.textContent = "★★★★★ 9.0";
-
-        card.appendChild(cov);
-        card.appendChild(nm);
-        card.appendChild(mt);
-        card.appendChild(st);
-        grid.appendChild(card);
       }
     }
 
-    async function openRead(it) {
+    async function openReader(entry) {
       clearUrls();
-      document.getElementById("app").style.display = "none";
-      document.getElementById("reader").style.display = "block";
-      document.getElementById("rTitle").textContent = clean(it.name);
-      const box = document.getElementById("pages");
-      box.innerHTML = '<div class="empty">กำลังเปิดหน้าอ่าน...</div>';
-      window.scrollTo({top:0});
+      document.getElementById("appView").style.display = "none";
+      document.getElementById("readerView").style.display = "block";
+      document.getElementById("readerTitle").textContent = entry.fileName;
+      const box = document.getElementById("pagesBox");
+      box.innerHTML = `<div class="empty">กำลังโหลดหน้าอ่าน...</div>`;
+      window.scrollTo({ top: 0 });
 
-      const lo = (it.name || "").toLowerCase();
+      const { blob, name } = await getBlob(entry);
+      const lo = (name || "").toLowerCase();
+
       if ((lo.endsWith(".cbz") || lo.endsWith(".zip")) && window.JSZip) {
-        const zip = await JSZip.loadAsync(it.blob);
-        const imgs = Object.keys(zip.files).filter(n => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n)).sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
+        const zip = await JSZip.loadAsync(blob);
+        const imgs = Object.keys(zip.files)
+          .filter(n => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
         box.innerHTML = "";
         for (let i = 0; i < imgs.length; i++) {
           const u = URL.createObjectURL(await zip.files[imgs[i]].async("blob"));
           urls.push(u);
           const p = document.createElement("div");
-          p.className = "page";
-          p.innerHTML = `<div class="pnum">หน้า ${i+1} / ${imgs.length}</div><img src="${u}" loading="lazy" />`;
+          p.className = "page-box";
+          p.innerHTML = `<div class="page-label">หน้า ${i + 1} / ${imgs.length}</div><img src="${u}" loading="lazy" />`;
           box.appendChild(p);
         }
       } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
-        const pdf = await pdfjsLib.getDocument({ data: await it.blob.arrayBuffer() }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
         box.innerHTML = "";
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const vp = page.getViewport({ scale: 1.4 });
           const p = document.createElement("div");
-          p.className = "page";
-          p.innerHTML = `<div class="pnum">หน้า ${i} / ${pdf.numPages}</div>`;
-          const c = document.createElement("canvas");
-          c.width = vp.width; c.height = vp.height;
-          p.appendChild(c);
+          p.className = "page-box";
+          p.innerHTML = `<div class="page-label">หน้า ${i} / ${pdf.numPages}</div>`;
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          p.appendChild(canvas);
           box.appendChild(p);
-          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
         }
       } else {
-        const u = URL.createObjectURL(it.blob);
+        const u = URL.createObjectURL(blob);
         urls.push(u);
-        box.innerHTML = `<div class="page"><img src="${u}" /></div>`;
+        box.innerHTML = `<div class="page-box"><img src="${u}" /></div>`;
       }
     }
 
-    document.getElementById("backBtn").onclick = () => render(document.getElementById("search").value);
-    document.getElementById("search").oninput = e => render(e.target.value);
+    document.getElementById("homeBrand").onclick = () => {
+      currentSeriesKey = null;
+      document.getElementById("searchInput").value = "";
+      render();
+    };
+    document.getElementById("backToAllBtn").onclick = () => {
+      currentSeriesKey = null;
+      document.getElementById("searchInput").value = "";
+      render();
+    };
+    document.getElementById("backFromReaderBtn").onclick = () => render();
+    document.getElementById("searchInput").oninput = () => render();
     document.getElementById("fileInput").onchange = async e => {
       const files = [...(e.target.files || [])];
-      for (const f of files) await addOne({ name: f.name, blob: f, createdAt: Date.now() });
+      for (const f of files) {
+        await addLocalFile({ name: f.name, blob: f, createdAt: Date.now() });
+      }
       e.target.value = "";
-      render(document.getElementById("search").value);
+      render();
     };
 
-    (async () => { await openDB(); await render(); })();
+    (async () => {
+      await openDB();
+      await render();
+    })();
   </script>
 </body>
 </html>
