@@ -396,3 +396,487 @@
 
     .rating-num {
       color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    /* Reader View */
+    .reader-wrap {
+      display: none;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 16px 12px 90px;
+    }
+
+    .reader-top {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      background: rgba(25, 27, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .page-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .page-num {
+      background: #14161a;
+      color: var(--gold);
+      font-size: 0.8rem;
+      padding: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-card img, .page-card canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* Floating Scroll Top Button */
+    .scroll-top {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #141414;
+      border: none;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+    }
+
+    .scroll-top:hover { background: var(--gold-hover); }
+
+    .empty-box {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="mainApp">
+    <div class="top-bar">
+      <div class="brand-title">MangaSlow — ชั้นหนังสือและรายการตอน</div>
+      <label class="btn-gold">
+        + อัปโหลดไฟล์ (.CBZ / .ZIP / .PDF / รูป)
+        <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
+      </label>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn" id="tabSummary" onclick="switchTab('summary')">📖 เรื่องย่อ</button>
+      <button class="tab-btn active" id="tabEpisodes" onclick="switchTab('episodes')">☰ รายการตอน</button>
+      <button class="tab-btn" id="tabInfo" onclick="switchTab('info')">📄 ข้อมูลเพิ่มเติม</button>
+    </div>
+
+    <!-- Tab 1: เรื่องย่อ -->
+    <div class="box" id="panelSummary" style="display:none;">
+      <div class="box-header">เรื่องย่อและวิธีใช้งานคลังส่วนตัว</div>
+      <div class="box-body" style="line-height:1.7; color:#d1d5db;">
+        <p style="margin-top:0;">
+          คลังอ่านมังงะส่วนตัวบนเบราว์เซอร์ รองรับการเปิดอ่านไฟล์ <strong>.cbz</strong>, <strong>.zip</strong>, <strong>.pdf</strong> และรูปภาพ โดยเก็บไฟล์ไว้ในเครื่องผ่าน IndexedDB เพื่อให้เปิดอ่านได้ลื่นและไม่ต้องพึ่งโควตาโฮสต์
+        </p>
+        <p style="margin-bottom:0; color:var(--gold);">
+          เคล็ดลับ: กดปุ่ม "+ อัปโหลดไฟล์" ด้านบนเพื่อเพิ่มเล่มใหม่ รายการตอนจะอัปเดตให้ทันทีทั้งในแท็บ "รายการตอน" และชั้นปกด้านล่างครับ
+        </p>
+      </div>
+    </div>
+
+    <!-- Tab 2: รายการตอน -->
+    <div class="box" id="panelEpisodes">
+      <div class="box-header" id="libraryHeader">คลังตอนทั้งหมดในเครื่อง</div>
+      <div class="box-body">
+        <div class="quick-row">
+          <button class="quick-card" id="firstEpBtn">
+            <div class="sub">ตอนแรก</div>
+            <div class="main-label" id="firstEpLabel">ยังไม่มีไฟล์</div>
+          </button>
+          <button class="quick-card" id="latestEpBtn">
+            <div class="sub">ตอนใหม่</div>
+            <div class="main-label" id="latestEpLabel">ยังไม่มีไฟล์</div>
+          </button>
+        </div>
+
+        <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาตอนหรือชื่อไฟล์..." />
+
+        <div class="sub-heading">รายการตอนทั้งหมด</div>
+        <div class="ep-list" id="episodeList"></div>
+      </div>
+    </div>
+
+    <!-- Tab 3: ข้อมูลเพิ่มเติม -->
+    <div class="box" id="panelInfo" style="display:none;">
+      <div class="box-header">ข้อมูลเพิ่มเติม</div>
+      <div class="box-body" style="line-height:1.7; color:#d1d5db;">
+        <div><strong>โฮสต์:</strong> GitHub Pages (poralone7.github.io/mangaslow)</div>
+        <div><strong>ที่เก็บไฟล์:</strong> IndexedDB บนเบราว์เซอร์ของเครื่องคุณ</div>
+        <div><strong>จำนวนไฟล์ที่บันทึกอยู่:</strong> <span id="infoCount">0</span> รายการ</div>
+      </div>
+    </div>
+
+    <!-- Shelf Grid ("ที่น่าสนใจ" style) -->
+    <div class="box">
+      <div class="box-header">
+        <span>ชั้นหนังสือของฉัน</span>
+        <span id="shelfCount" style="font-size:0.85rem; color:var(--muted); font-weight:400;">0 เรื่อง</span>
+      </div>
+      <div class="box-body">
+        <div class="manga-grid" id="mangaGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reader View -->
+  <div class="reader-wrap" id="readerView">
+    <div class="reader-top">
+      <button class="btn-dark" id="backBtn">← กลับหน้ารายการตอน</button>
+      <strong id="readerTitle" style="font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></strong>
+      <span style="width:90px;"></span>
+    </div>
+    <div id="pagesContainer"></div>
+  </div>
+
+  <button class="scroll-top" title="เลื่อนกลับขึ้นบนสุด" onclick="window.scrollTo({top:0,behavior:'smooth'})">^</button>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    let db;
+    let items = [];
+    let objectUrls = [];
+
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) return resolve(null);
+        const req = indexedDB.open("MangaSimpleDB", 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains("files")) {
+            d.createObjectStore("files", { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function loadAll() {
+      if (!db) return [];
+      return new Promise((resolve) => {
+        const tx = db.transaction("files", "readonly");
+        const req = tx.objectStore("files").getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    async function addFile(obj) {
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction("files", "readwrite");
+        const req = tx.objectStore("files").add(obj);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function delFile(id) {
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function clearUrls() {
+      objectUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
+      objectUrls = [];
+    }
+
+    function cleanName(name) {
+      return (name || "").replace(/\.(cbz|zip|pdf|jpe?g|png|webp|gif)$/i, "");
+    }
+
+    function formatDate(ts) {
+      if (!ts) return "บันทึกในคลังแล้ว";
+      return new Date(ts).toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    function switchTab(tab) {
+      ["summary", "episodes", "info"].forEach((t) => {
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === tab);
+        document.getElementById("panel" + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? "block" : "none";
+      });
+    }
+
+    async function renderPdfCover(blob, target) {
+      try {
+        const buf = await blob.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        const page = await pdf.getPage(1);
+        const vp = page.getViewport({ scale: 0.45 });
+        const canvas = document.createElement("canvas");
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+        target.innerHTML = "";
+        target.appendChild(canvas);
+      } catch (_) {
+        target.innerHTML = `<span style="color:#9ca3af;font-size:0.85rem;">PDF</span>`;
+      }
+    }
+
+    async function renderAll(filter = "") {
+      clearUrls();
+      document.getElementById("readerView").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+
+      items = await loadAll();
+      document.getElementById("infoCount").textContent = items.length;
+      document.getElementById("shelfCount").textContent = `${items.length} เรื่อง`;
+
+      const firstBtn = document.getElementById("firstEpBtn");
+      const latestBtn = document.getElementById("latestEpBtn");
+
+      if (items.length > 0) {
+        const firstItem = items[0];
+        const latestItem = items[items.length - 1];
+        document.getElementById("firstEpLabel").textContent = cleanName(firstItem.name);
+        document.getElementById("latestEpLabel").textContent = cleanName(latestItem.name);
+        firstBtn.onclick = () => openReader(firstItem);
+        latestBtn.onclick = () => openReader(latestItem);
+      } else {
+        document.getElementById("firstEpLabel").textContent = "ยังไม่มีไฟล์";
+        document.getElementById("latestEpLabel").textContent = "ยังไม่มีไฟล์";
+        firstBtn.onclick = null;
+        latestBtn.onclick = null;
+      }
+
+      const q = filter.trim().toLowerCase();
+      const filtered = q
+        ? items.filter((it) => (it.name || "").toLowerCase().includes(q))
+        : items;
+
+      const epList = document.getElementById("episodeList");
+      epList.innerHTML = "";
+
+      if (!filtered.length) {
+        epList.innerHTML = `<div class="empty-box">ยังไม่มีรายการตอนในคลัง กด "+ อัปโหลดไฟล์" ด้านบนเพื่อเพิ่มไฟล์ .cbz, .zip หรือ .pdf ครับ</div>`;
+      } else {
+        const reversed = [...filtered].reverse();
+        for (const item of reversed) {
+          const row = document.createElement("div");
+          row.className = "ep-row";
+          row.onclick = () => openReader(item);
+
+          row.innerHTML = `
+            <div>
+              <div class="ep-title">${cleanName(item.name)}</div>
+              <div class="ep-date">${formatDate(item.createdAt)}</div>
+            </div>
+            <div class="ep-actions">
+              <button class="btn-mini">อ่าน</button>
+              <button class="btn-del" title="ลบ">ลบ</button>
+            </div>
+          `;
+
+          row.querySelector(".btn-del").onclick = async (e) => {
+            e.stopPropagation();
+            if (confirm(`ลบ "${cleanName(item.name)}" ใช่ไหม?`)) {
+              await delFile(item.id);
+              await renderAll(document.getElementById("searchInput").value);
+            }
+          };
+
+          epList.appendChild(row);
+        }
+      }
+
+      const grid = document.getElementById("mangaGrid");
+      grid.innerHTML = "";
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1;">ยังไม่มีหนังสือบนชั้น กด "+ อัปโหลดไฟล์" เพื่อเพิ่มเล่มแรกได้เลย</div>`;
+        return;
+      }
+
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = "manga-card";
+        card.onclick = () => openReader(item);
+
+        const coverBox = document.createElement("div");
+        coverBox.className = "cover-box";
+
+        const coverInner = document.createElement("div");
+        coverInner.style.width = "100%";
+        coverInner.style.height = "100%";
+        coverInner.style.display = "flex";
+        coverInner.style.alignItems = "center";
+        coverInner.style.justifyContent = "center";
+        coverInner.innerHTML = `<span style="color:#9ca3af;font-size:0.82rem;">กำลังโหลดปก...</span>`;
+
+        const colorBadge = document.createElement("div");
+        colorBadge.className = "color-badge";
+        colorBadge.textContent = "COLOR";
+
+        const delCorner = document.createElement("button");
+        delCorner.className = "del-corner";
+        delCorner.textContent = "✕";
+        delCorner.onclick = async (e) => {
+          e.stopPropagation();
+          if (confirm(`ลบ "${cleanName(item.name)}" ใช่ไหม?`)) {
+            await delFile(item.id);
+            await renderAll(document.getElementById("searchInput").value);
+          }
+        };
+
+        coverBox.appendChild(coverInner);
+        coverBox.appendChild(colorBadge);
+        coverBox.appendChild(delCorner);
+
+        const lower = (item.name || "").toLowerCase();
+        if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
+          JSZip.loadAsync(item.blob).then(async (zip) => {
+            const imgs = Object.keys(zip.files)
+              .filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
+              .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+            if (imgs.length) {
+              const b = await zip.files[imgs[0]].async("blob");
+              const u = URL.createObjectURL(b);
+              objectUrls.push(u);
+              coverInner.innerHTML = `<img src="${u}" alt="${item.name}" />`;
+            } else {
+              coverInner.innerHTML = `<span style="color:#9ca3af;">CBZ</span>`;
+            }
+          }).catch(() => {
+            coverInner.innerHTML = `<span style="color:#9ca3af;">CBZ</span>`;
+          });
+        } else if (lower.endsWith(".pdf") && window.pdfjsLib) {
+          renderPdfCover(item.blob, coverInner);
+        } else {
+          const u = URL.createObjectURL(item.blob);
+          objectUrls.push(u);
+          coverInner.innerHTML = `<img src="${u}" alt="${item.name}" />`;
+        }
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "manga-name";
+        titleEl.textContent = cleanName(item.name);
+
+        const epEl = document.createElement("div");
+        epEl.className = "manga-ep";
+        epEl.textContent = "พร้อมอ่านในเครื่อง";
+
+        const ratingEl = document.createElement("div");
+        ratingEl.className = "rating-row";
+        ratingEl.innerHTML = `<span>★★★★★</span><span class="rating-num">9.0</span>`;
+
+        card.appendChild(coverBox);
+        card.appendChild(titleEl);
+        card.appendChild(epEl);
+        card.appendChild(ratingEl);
+        grid.appendChild(card);
+      }
+    }
+
+    async function openReader(item) {
+      clearUrls();
+      document.getElementById("mainApp").style.display = "none";
+      const readerView = document.getElementById("readerView");
+      const container = document.getElementById("pagesContainer");
+      document.getElementById("readerTitle").textContent = cleanName(item.name);
+      container.innerHTML = `<div class="empty-box">กำลังโหลดหน้าอ่าน...</div>`;
+      readerView.style.display = "block";
+      window.scrollTo({ top: 0 });
+
+      const lower = (item.name || "").toLowerCase();
+      if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
+        const zip = await JSZip.loadAsync(item.blob);
+        const imgs = Object.keys(zip.files)
+          .filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+        container.innerHTML = "";
+        for (let i = 0; i < imgs.length; i++) {
+          const b = await zip.files[imgs[i]].async("blob");
+          const u = URL.createObjectURL(b);
+          objectUrls.push(u);
+          const card = document.createElement("div");
+          card.className = "page-card";
+          card.innerHTML = `<div class="page-num">หน้า ${i + 1} / ${imgs.length}</div><img src="${u}" loading="lazy" />`;
+          container.appendChild(card);
+        }
+      } else if (lower.endsWith(".pdf") && window.pdfjsLib) {
+        const buf = await item.blob.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        container.innerHTML = "";
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const vp = page.getViewport({ scale: 1.5 });
+          const card = document.createElement("div");
+          card.className = "page-card";
+          card.innerHTML = `<div class="page-num">หน้า ${p} / ${pdf.numPages}</div>`;
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          card.appendChild(canvas);
+          container.appendChild(card);
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+        }
+      } else {
+        const u = URL.createObjectURL(item.blob);
+        objectUrls.push(u);
+        container.innerHTML = `<div class="page-card"><img src="${u}" /></div>`;
+      }
+    }
+
+    document.getElementById("backBtn").onclick = () => renderAll(document.getElementById("searchInput").value);
+    document.getElementById("searchInput").oninput = (e) => renderAll(e.target.value);
+
+    document.getElementById("fileInput").onchange = async (e) => {
+      const files = [...(e.target.files || [])];
+      for (const f of files) {
+        await addFile({ name: f.name, blob: f, createdAt: Date.now() });
+      }
+      e.target.value = "";
+      await renderAll(document.getElementById("searchInput").value);
+    };
+
+    (async () => {
+      await openDB();
+      await renderAll();
+    })();
+  </script>
+</body>
+</html>
