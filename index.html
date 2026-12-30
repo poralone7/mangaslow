@@ -20,6 +20,9 @@
       --purple: #8b5cf6;
       --purple-2: #a855f7;
       --green: #22c55e;
+      --drive-bg: #1e293b;
+      --drive-border: #38bdf8;
+      --drive-text: #7dd3fc;
       --danger-bg: #2a181c;
       --danger-border: #4e272e;
       --danger-text: #f87171;
@@ -84,6 +87,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .status-pill {
@@ -104,6 +108,23 @@
       border-radius: 50%;
       background: var(--green);
     }
+
+    .download-btn {
+      background: var(--drive-bg);
+      border: 1px solid var(--drive-border);
+      color: var(--drive-text);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .download-btn:hover { background: #0ea5e9; color: #fff; }
 
     .upload-btn {
       background: var(--panel);
@@ -136,7 +157,7 @@
 
     .search-box:focus { border-color: var(--purple); }
 
-    /* Series Header Banner (shown inside series view) */
+    /* Series Header Banner */
     .series-header {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -401,6 +422,8 @@
       </div>
       <div class="top-actions">
         <span class="status-pill"><span class="status-dot"></span>ออนไลน์</span>
+        <!-- เปลี่ยนลิงก์ Google Drive ตรงบรรทัดด้านล่างนี้ได้เลยครับ -->
+        <a class="download-btn" href="https://drive.google.com/drive/folders/ใส่ลิงก์โฟลเดอร์การ์ตูนที่นี่" target="_blank" rel="noopener">⬇ ดาวน์โหลด</a>
         <label class="upload-btn">
           อัปโหลด
           <input type="file" id="fileInput" accept=".cbz,.zip,.pdf,image/*" multiple hidden />
@@ -720,7 +743,7 @@
         : grouped;
 
       if (!showGroups.length) {
-        grid.innerHTML = `<div class="empty">ยังไม่มีมังงะในคลัง กดปุ่ม <strong>อัปโหลด</strong> มุมขวาบนเพื่อเพิ่มไฟล์ .pdf / .cbz / .zip / รูปภาพได้เลยครับ</div>`;
+        grid.innerHTML = `<div class="empty">ยังไม่มีมังงะในคลัง กดปุ่ม <strong>ดาวน์โหลด</strong> เพื่อไปโหลดไฟล์จาก Google Drive หรือกด <strong>อัปโหลด</strong> มุมขวาบนได้เลยครับ</div>`;
         return;
       }
 
