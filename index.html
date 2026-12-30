@@ -269,6 +269,26 @@
       border-radius: 6px;
     }
 
+    .badge-progress {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 17, 22, 0.88);
+      color: var(--gold);
+      border: 1px solid rgba(240, 185, 73, 0.45);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .badge-progress.done {
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
     .card-body {
       padding: 12px;
       flex: 1;
@@ -471,9 +491,36 @@
       display: block;
       margin: 0 auto;
     }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 76px;
+      right: 18px;
+      background: rgba(23, 26, 33, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      z-index: 100;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body>
+  <div class="toast" id="toast"></div>
+
   <div class="wrap" id="appView">
     <div class="topbar">
       <div class="brand" id="homeBrand">
@@ -543,20 +590,49 @@
     let currentSeriesKey = null;
     let activeReaderList = [];
     let activeReaderIndex = -1;
+    let pageObserver = null;
+    let toastTimer = null;
+
     let favs = JSON.parse(localStorage.getItem("mangaread_favs") || "[]");
+    let progress = JSON.parse(localStorage.getItem("mangaread_progress") || "{}");
 
     // ระบบจำหน้าปก (Thumbnail Cache) + คิวโหลดทีละ 1 การ์ดกัน RAM เต็ม
     const coverQueue = [];
     let coverBusy = false;
     let renderToken = 0;
 
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
     function saveFavs() {
       localStorage.setItem("mangaread_favs", JSON.stringify(favs));
+    }
+
+    function saveProgress(favKey, pageNum, totalPages) {
+      if (!favKey || !pageNum) return;
+      progress[favKey] = {
+        page: pageNum,
+        total: totalPages || 0,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem("mangaread_progress", JSON.stringify(progress));
     }
 
     function clearUrls() {
       urls.forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} });
       urls = [];
+    }
+
+    function disconnectObserver() {
+      if (pageObserver) {
+        pageObserver.disconnect();
+        pageObserver = null;
+      }
     }
 
     function cleanExt(n) {
@@ -657,7 +733,12 @@
       return new Promise(res => {
         if (!db || typeof id !== "number") return res();
         try {
-          delThumbCache("local_" + id);
+          const k = "local_" + id;
+          delThumbCache(k);
+          if (progress[k]) {
+            delete progress[k];
+            localStorage.setItem("mangaread_progress", JSON.stringify(progress));
+          }
           const tx = db.transaction("files", "readwrite");
           tx.objectStore("files").delete(id);
           tx.oncomplete = () => res();
@@ -823,6 +904,17 @@
       bType.textContent = entry.ext;
       cov.appendChild(bType);
 
+      const saved = progress[entry.favKey];
+      const isDone = saved && saved.total > 0 && saved.page >= saved.total;
+      if (saved && saved.page > 0) {
+        const bProg = document.createElement("span");
+        bProg.className = "badge-progress" + (isDone ? " done" : "");
+        bProg.textContent = isDone
+          ? "อ่านจบแล้ว"
+          : (saved.total ? `ค้างหน้า ${saved.page}/${saved.total}` : `ค้างหน้า ${saved.page}`);
+        cov.appendChild(bProg);
+      }
+
       enqueueCover(entry, cov, ph);
 
       const body = document.createElement("div");
@@ -836,7 +928,7 @@
 
       const btnRead = document.createElement("button");
       btnRead.className = "btn-read";
-      btnRead.textContent = "อ่าน";
+      btnRead.textContent = (saved && saved.page > 1 && !isDone) ? "อ่านต่อ" : "อ่าน";
       btnRead.onclick = () => openReader(entry);
 
       const isFav = favs.includes(entry.favKey);
@@ -874,6 +966,7 @@
     async function render() {
       renderToken++;
       coverQueue.length = 0;
+      disconnectObserver();
       clearUrls();
       document.getElementById("readerView").style.display = "none";
       document.getElementById("appView").style.display = "block";
@@ -1002,9 +1095,44 @@
       document.getElementById("nextBtnBottom").disabled = !hasNext;
     }
 
+    function attachProgressTracker(entry, box, totalPages) {
+      disconnectObserver();
+      const saved = progress[entry.favKey];
+      const resumePage = (saved && saved.page > 1 && saved.page <= totalPages) ? saved.page : 0;
+
+      // เลื่อนไปหน้าที่อ่านค้างไว้ก่อน แล้วค่อยเริ่มบันทึกหน้าใหม่
+      if (resumePage > 1) {
+        const targetEl = box.querySelector(`.page-box[data-page="${resumePage}"]`);
+        if (targetEl) {
+          setTimeout(() => {
+            targetEl.scrollIntoView({ behavior: "auto", block: "start" });
+            showToast(`เลื่อนมาหน้าที่ ${resumePage} ที่อ่านค้างไว้ให้แล้ว`);
+          }, 120);
+        }
+      }
+
+      setTimeout(() => {
+        pageObserver = new IntersectionObserver(entries => {
+          let visiblePage = 0;
+          for (const en of entries) {
+            if (en.isIntersecting) {
+              const pNum = Number(en.target.dataset.page);
+              if (pNum > visiblePage) visiblePage = pNum;
+            }
+          }
+          if (visiblePage > 0) {
+            saveProgress(entry.favKey, visiblePage, totalPages);
+          }
+        }, { threshold: 0.25 });
+
+        box.querySelectorAll(".page-box").forEach(el => pageObserver.observe(el));
+      }, 450);
+    }
+
     async function openReader(entry) {
-      renderToken++;
+      const myToken = ++renderToken;
       coverQueue.length = 0;
+      disconnectObserver();
       clearUrls();
       document.getElementById("appView").style.display = "none";
       document.getElementById("readerView").style.display = "block";
@@ -1015,6 +1143,7 @@
       window.scrollTo({ top: 0 });
 
       const { blob, name } = await getBlob(entry);
+      if (myToken !== renderToken) return;
       const lo = (name || "").toLowerCase();
 
       if ((lo.endsWith(".cbz") || lo.endsWith(".zip")) && window.JSZip) {
@@ -1024,33 +1153,62 @@
           .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
         box.innerHTML = "";
         for (let i = 0; i < imgs.length; i++) {
+          if (myToken !== renderToken) return;
           const u = URL.createObjectURL(await zip.files[imgs[i]].async("blob"));
           urls.push(u);
           const p = document.createElement("div");
           p.className = "page-box";
+          p.dataset.page = i + 1;
           p.innerHTML = `<div class="page-label">หน้า ${i + 1} / ${imgs.length}</div><img src="${u}" loading="lazy" />`;
           box.appendChild(p);
         }
+        attachProgressTracker(entry, box, imgs.length);
       } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
         const pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+        if (myToken !== renderToken) return;
         box.innerHTML = "";
+
+        const saved = progress[entry.favKey];
+        const resumePage = (saved && saved.page > 1 && saved.page <= pdf.numPages) ? saved.page : 0;
+
+        // สร้างกล่องหน้าทั้งหมดไว้ก่อน เพื่อให้ Scroll ไปหน้าที่อ่านค้างได้ทันที
+        const canvases = [];
         for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale: 1.4 });
           const p = document.createElement("div");
           p.className = "page-box";
+          p.dataset.page = i;
           p.innerHTML = `<div class="page-label">หน้า ${i} / ${pdf.numPages}</div>`;
           const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
+          canvas.width = 760;
+          canvas.height = 1080;
           p.appendChild(canvas);
           box.appendChild(p);
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          canvases.push({ num: i, canvas });
+        }
+
+        attachProgressTracker(entry, box, pdf.numPages);
+
+        // เรนเดอร์หน้าที่อ่านค้างไว้ก่อนเป็นคิวแรก จะได้เห็นภาพทันที
+        const renderOrder = resumePage > 1
+          ? [
+              ...canvases.slice(resumePage - 1),
+              ...canvases.slice(0, resumePage - 1)
+            ]
+          : canvases;
+
+        for (const item of renderOrder) {
+          if (myToken !== renderToken) return;
+          const page = await pdf.getPage(item.num);
+          const vp = page.getViewport({ scale: 1.4 });
+          item.canvas.width = vp.width;
+          item.canvas.height = vp.height;
+          await page.render({ canvasContext: item.canvas.getContext("2d"), viewport: vp }).promise;
         }
       } else {
         const u = URL.createObjectURL(blob);
         urls.push(u);
-        box.innerHTML = `<div class="page-box"><img src="${u}" /></div>`;
+        box.innerHTML = `<div class="page-box" data-page="1"><img src="${u}" /></div>`;
+        attachProgressTracker(entry, box, 1);
       }
     }
 
