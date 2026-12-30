@@ -545,6 +545,11 @@
     let activeReaderIndex = -1;
     let favs = JSON.parse(localStorage.getItem("mangaread_favs") || "[]");
 
+    // ระบบจำหน้าปก (Thumbnail Cache) + คิวโหลดทีละ 1 การ์ดกัน RAM เต็ม
+    const coverQueue = [];
+    let coverBusy = false;
+    let renderToken = 0;
+
     function saveFavs() {
       localStorage.setItem("mangaread_favs", JSON.stringify(favs));
     }
@@ -565,6 +570,7 @@
 
     function extractSeriesName(raw) {
       let s = cleanExt(raw);
+      s = s.replace(/\s*\d{1,4}\s*[-–—~]\s*\d{1,4}.*$/g, "").trim();
       s = s.replace(/[-_–—]+/g, " ");
       s = s.replace(/\s*(ตอนที่|ตอน|เล่มที่|เล่ม|vol\.?|v\.?|ep\.?|ch\.?|chapter|#)\s*\d+.*$/i, "").trim();
       s = s.replace(/\s+\d{1,4}(\s*\(.*?\))?$/g, "").trim();
@@ -575,17 +581,45 @@
       return new Promise(res => {
         try {
           if (!("indexedDB" in window)) return res(null);
-          const req = indexedDB.open("MangaSimpleDB", 1);
+          const req = indexedDB.open("MangaSimpleDB", 2);
           req.onupgradeneeded = e => {
             const d = e.target.result;
             if (!d.objectStoreNames.contains("files")) {
               d.createObjectStore("files", { keyPath: "id", autoIncrement: true });
+            }
+            if (!d.objectStoreNames.contains("thumbs")) {
+              d.createObjectStore("thumbs", { keyPath: "key" });
             }
           };
           req.onsuccess = e => { db = e.target.result; res(db); };
           req.onerror = () => res(null);
         } catch(e) { res(null); }
       });
+    }
+
+    function getThumbCache(key) {
+      return new Promise(res => {
+        if (!db || !db.objectStoreNames.contains("thumbs")) return res(null);
+        try {
+          const req = db.transaction("thumbs", "readonly").objectStore("thumbs").get(key);
+          req.onsuccess = () => res(req.result ? req.result.dataUrl : null);
+          req.onerror = () => res(null);
+        } catch(e) { res(null); }
+      });
+    }
+
+    function saveThumbCache(key, dataUrl) {
+      if (!db || !dataUrl || !db.objectStoreNames.contains("thumbs")) return;
+      try {
+        db.transaction("thumbs", "readwrite").objectStore("thumbs").put({ key, dataUrl });
+      } catch(e) {}
+    }
+
+    function delThumbCache(key) {
+      if (!db || !db.objectStoreNames.contains("thumbs")) return;
+      try {
+        db.transaction("thumbs", "readwrite").objectStore("thumbs").delete(key);
+      } catch(e) {}
     }
 
     function getLocalFiles() {
@@ -623,6 +657,7 @@
       return new Promise(res => {
         if (!db || typeof id !== "number") return res();
         try {
+          delThumbCache("local_" + id);
           const tx = db.transaction("files", "readwrite");
           tx.objectStore("files").delete(id);
           tx.oncomplete = () => res();
@@ -659,43 +694,99 @@
       return { blob, name: entry.file };
     }
 
-    function loadCover(entry, wrapEl, placeholderEl) {
-      const lo = (entry.file || entry.fileName || "").toLowerCase();
-      getBlob(entry).then(({ blob }) => {
-        if ((lo.endsWith(".cbz") || lo.endsWith(".zip")) && window.JSZip) {
-          JSZip.loadAsync(blob).then(async zip => {
+    function canvasToThumbDataUrl(canvas) {
+      try { return canvas.toDataURL("image/jpeg", 0.72); } catch(e) { return null; }
+    }
+
+    function blobToThumbDataUrl(blob) {
+      return new Promise(res => {
+        const img = new Image();
+        const u = URL.createObjectURL(blob);
+        img.onload = () => {
+          const maxW = 280;
+          const scale = Math.min(1, maxW / (img.width || maxW));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(u);
+          res(canvasToThumbDataUrl(c));
+        };
+        img.onerror = () => { URL.revokeObjectURL(u); res(null); };
+        img.src = u;
+      });
+    }
+
+    async function processCoverQueue() {
+      if (coverBusy) return;
+      coverBusy = true;
+      while (coverQueue.length) {
+        const task = coverQueue.shift();
+        if (task.token !== renderToken) continue;
+
+        const { entry, wrapEl, placeholderEl } = task;
+        try {
+          const cached = await getThumbCache(entry.favKey);
+          if (task.token !== renderToken) continue;
+          if (cached) {
+            const img = document.createElement("img");
+            img.src = cached;
+            img.loading = "lazy";
+            if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
+            continue;
+          }
+
+          const { blob } = await getBlob(entry);
+          if (task.token !== renderToken) continue;
+          const lo = (entry.file || entry.fileName || "").toLowerCase();
+          let thumbUrl = null;
+
+          if ((lo.endsWith(".cbz") || lo.endsWith(".zip")) && window.JSZip) {
+            const zip = await JSZip.loadAsync(blob);
             const imgs = Object.keys(zip.files)
               .filter(n => !zip.files[n].dir && /\.(jpe?g|png|webp|gif)$/i.test(n))
               .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
             if (imgs.length) {
-              const u = URL.createObjectURL(await zip.files[imgs[0]].async("blob"));
-              urls.push(u);
-              const img = document.createElement("img");
-              img.src = u;
-              if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
-            } else {
-              placeholderEl.textContent = entry.ext;
+              thumbUrl = await blobToThumbDataUrl(await zip.files[imgs[0]].async("blob"));
             }
-          }).catch(() => { placeholderEl.textContent = entry.ext; });
-        } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
-          blob.arrayBuffer().then(async buf => {
+          } else if (lo.endsWith(".pdf") && window.pdfjsLib) {
+            const buf = await blob.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
             const page = await pdf.getPage(1);
-            const vp = page.getViewport({ scale: 0.45 });
+            const baseVp = page.getViewport({ scale: 1 });
+            const scale = 280 / (baseVp.width || 280);
+            const vp = page.getViewport({ scale });
             const canvas = document.createElement("canvas");
             canvas.width = vp.width;
             canvas.height = vp.height;
             await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-            if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(canvas, placeholderEl);
-          }).catch(() => { placeholderEl.textContent = "PDF"; });
-        } else {
-          const u = URL.createObjectURL(blob);
-          urls.push(u);
-          const img = document.createElement("img");
-          img.src = u;
-          if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
+            thumbUrl = canvasToThumbDataUrl(canvas);
+            await pdf.destroy();
+          } else {
+            thumbUrl = await blobToThumbDataUrl(blob);
+          }
+
+          if (task.token !== renderToken) continue;
+          if (thumbUrl) {
+            saveThumbCache(entry.favKey, thumbUrl);
+            const img = document.createElement("img");
+            img.src = thumbUrl;
+            img.loading = "lazy";
+            if (placeholderEl.parentNode === wrapEl) wrapEl.replaceChild(img, placeholderEl);
+          } else {
+            placeholderEl.textContent = entry.ext;
+          }
+        } catch(e) {
+          if (placeholderEl.parentNode === wrapEl) placeholderEl.textContent = entry.ext;
         }
-      }).catch(() => { placeholderEl.textContent = entry.ext; });
+        await new Promise(r => setTimeout(r, 20));
+      }
+      coverBusy = false;
+    }
+
+    function enqueueCover(entry, wrapEl, placeholderEl) {
+      coverQueue.push({ entry, wrapEl, placeholderEl, token: renderToken });
+      processCoverQueue();
     }
 
     function buildGroups(entries) {
@@ -732,7 +823,7 @@
       bType.textContent = entry.ext;
       cov.appendChild(bType);
 
-      loadCover(entry, cov, ph);
+      enqueueCover(entry, cov, ph);
 
       const body = document.createElement("div");
       body.className = "card-body";
@@ -781,6 +872,8 @@
     }
 
     async function render() {
+      renderToken++;
+      coverQueue.length = 0;
       clearUrls();
       document.getElementById("readerView").style.display = "none";
       document.getElementById("appView").style.display = "block";
@@ -857,7 +950,7 @@
           bCount.textContent = `${g.items.length} เล่ม`;
           cov.appendChild(bCount);
 
-          loadCover(g.items[0], cov, ph);
+          enqueueCover(g.items[0], cov, ph);
 
           const body = document.createElement("div");
           body.className = "card-body";
@@ -910,6 +1003,8 @@
     }
 
     async function openReader(entry) {
+      renderToken++;
+      coverQueue.length = 0;
       clearUrls();
       document.getElementById("appView").style.display = "none";
       document.getElementById("readerView").style.display = "block";
